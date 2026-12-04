@@ -1,6 +1,30 @@
+import sys
+from pathlib import Path
+
+
+def subscriber_rows(path: str) -> list[list[str]]:
+    text = Path(path).read_text(encoding="utf-8")
+    lines = [line.strip() for line in text.split("\n") if line.strip() != ""]
+    return [line.split(",") for line in lines if line != lines[0]]
+
+
 def count_subscribers(path: str) -> int:
-    return 0
+    total = 0
+    for row in subscriber_rows(path):
+        total += 1
+    return total
 
 
 def count_by_group(path: str) -> dict[str, int]:
-    return {"tea-curious": 0, "gift-buyers": 0, "daily-drinkers": 0}
+    counts: dict[str, int] = {}
+    for row in subscriber_rows(path):
+        group = row[3]
+        counts[group] = counts.get(group, 0) + 1
+    return counts
+
+
+if len(sys.argv) > 1 and sys.argv[1] == "subscribers":
+    print("Total subscribers:", count_subscribers("data/subscribers.csv"))
+    groups = count_by_group("data/subscribers.csv")
+    for group in groups:
+        print(group + ":", groups[group])
