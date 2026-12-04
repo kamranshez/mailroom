@@ -9,6 +9,7 @@ It reads the subscribers, checks an issue, and sends it to a practice mail serve
 - Never use a real person's email address. Use `@example.com` addresses, and `@resend.dev` addresses for practice sends.
 - Commit and push after every step.
 - Never put secrets (API keys, passwords) in code or commits. Keep them in a `.env` file, which git ignores.
+- Behaviors first: I give the expected answers. You write them as `assert` checks in `checks.py`, run them and show me them failing, then write the code that makes them pass.
 
 ## How I learn
 
