@@ -8,6 +8,7 @@ It reads the subscribers, checks an issue, and sends it to a practice mail serve
 - Use uv for everything (`uv run`, `uv add`, `uv sync`). Do not use pip or call python directly.
 - Never use a real person's email address. Use `@example.com` addresses, and `@resend.dev` addresses for practice sends.
 - Commit and push after every step.
+- Never put secrets (API keys, passwords) in code or commits. Keep them in a `.env` file, which git ignores.
 
 ## How I learn
 
