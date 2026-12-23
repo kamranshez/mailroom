@@ -1,4 +1,6 @@
-from mailroom import count_subscribers, count_by_group, count_since, next_send_date, check_subject
+from pathlib import Path
+
+from mailroom import count_subscribers, count_by_group, count_since, next_send_date, check_subject, check_issue
 
 
 def test_counts_all_subscribers():
@@ -50,3 +52,43 @@ def test_subject_of_only_spaces_is_empty():
 def test_no_subject_line_is_missing():
     issue_text = "Preview: Your monthly tea box\n\nHi {{first_name}},"
     assert check_subject(issue_text) == ["Subject is missing"], "no Subject line should be missing"
+
+
+SUBJECT = "Subject: The Steep Club opens Monday\n"
+PREVIEW = "Preview: Your monthly tea box\n\n"
+GREETING = "Hi {{first_name}},\n\n"
+LINK = "[Join the club](https://example.com/join)\n\n"
+FOOTER = "You're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
+
+
+def test_issue_01_has_no_problems():
+    issue_text = Path("issues/issue-01.md").read_text(encoding="utf-8")
+    assert check_issue(issue_text) == [], "issue 01 should be fine"
+
+
+def test_preview_of_91_characters_is_too_long():
+    preview_text = "Your monthly tea box, chosen by our blenders. Founding members get the first box for free.."
+    assert len(preview_text) == 91, "this preview should have 91 characters"
+    issue_text = SUBJECT + "Preview: " + preview_text + "\n\n" + GREETING + LINK + FOOTER
+    assert check_issue(issue_text) == ["Preview is too long"], "91 characters should be too long"
+
+
+def test_no_first_name_in_the_body_is_a_missing_greeting():
+    issue_text = SUBJECT + PREVIEW + "Hi there,\n\n" + LINK + FOOTER
+    assert check_issue(issue_text) == ["Greeting is missing"], "no {{first_name}} should be one problem"
+
+
+def test_two_links_are_one_problem():
+    issue_text = SUBJECT + PREVIEW + GREETING + LINK + LINK + FOOTER
+    assert check_issue(issue_text) == ["Issue must have exactly one link"], "two links should be one problem"
+
+
+def test_http_link_counts_as_a_link():
+    http_link = "[Read more](http://example.com/more)\n\n"
+    issue_text = SUBJECT + PREVIEW + GREETING + LINK + http_link + FOOTER
+    assert check_issue(issue_text) == ["Issue must have exactly one link"], "an http:// link should count too"
+
+
+def test_no_footer_and_no_greeting_are_two_problems():
+    issue_text = SUBJECT + PREVIEW + "Hi there,\n\n" + LINK
+    assert check_issue(issue_text) == ["Greeting is missing", "Footer is missing"], "should be two problems"
