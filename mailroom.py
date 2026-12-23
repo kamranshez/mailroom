@@ -53,8 +53,59 @@ def check_subject(issue_text: str) -> list[str]:
     return []
 
 
+def count_text(text: str, piece: str) -> int:
+    return len(text.split(piece)) - 1
+
+
+def check_preview(issue_text: str) -> list[str]:
+    lines = [line.strip() for line in issue_text.split("\n")]
+    if len(lines) < 2 or lines[1].split(":")[0] != "Preview":
+        return ["Preview is missing"]
+    if len(lines[1]) > len("Preview: ") + 90:
+        return ["Preview is too long"]
+    return []
+
+
+def check_greeting(issue_text: str) -> list[str]:
+    total = 0
+    for line in issue_text.split("\n"):
+        label = line.split(":")[0]
+        if label != "Subject" and label != "Preview":
+            total += count_text(line, "{{first_name}}")
+    if total == 0:
+        return ["Greeting is missing"]
+    return []
+
+
+def check_link(issue_text: str) -> list[str]:
+    total = count_text(issue_text, "](https://") + count_text(issue_text, "](http://")
+    if total != 1:
+        return ["Issue must have exactly one link"]
+    return []
+
+
+def check_footer(issue_text: str) -> list[str]:
+    lines = [line.strip() for line in issue_text.split("\n") if line.strip() != ""]
+    if len(lines) < 2:
+        return ["Footer is missing"]
+    reason_line = lines[len(lines) - 2]
+    last_line = lines[len(lines) - 1]
+    if reason_line.split("You're getting this because")[0] != "":
+        return ["Footer is missing"]
+    if count_text(last_line, "Unsubscribe: {{unsubscribe_url}}") == 0:
+        return ["Footer is missing"]
+    return []
+
+
 def check_issue(issue_text: str) -> list[str]:
-    return ["not written yet"]
+    results = [
+        check_subject(issue_text),
+        check_preview(issue_text),
+        check_greeting(issue_text),
+        check_link(issue_text),
+        check_footer(issue_text),
+    ]
+    return [result[0] for result in results if result != []]
 
 
 if len(sys.argv) > 1 and sys.argv[1] == "subscribers":
