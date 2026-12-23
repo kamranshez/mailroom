@@ -22,6 +22,14 @@ class Subscriber(BaseModel):
             raise ValueError("first name is missing")
         return value
 
+    @field_validator("email", mode="before")
+    @classmethod
+    def check_domain(cls, value: str) -> str:
+        parts = value.split("@")
+        if parts[len(parts) - 1] != "example.com":
+            raise ValueError("must be an @example.com address")
+        return value
+
     # Pydantic would read a plain number as seconds and turn it into a date.
     @field_validator("joined_on", mode="before")
     @classmethod
