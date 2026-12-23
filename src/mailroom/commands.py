@@ -49,14 +49,17 @@ def find_run_date(words: list[str]) -> str:
     previous = ""
     for word in words:
         if previous == "--run-date":
-            run_date = word
+            try:
+                run_date = str(date.fromisoformat(word))
+            except ValueError:
+                raise ValueError("The run date must look like 2026-11-02, not " + word)
         previous = word
     return run_date
 
 
 def run(words: list[str]) -> int:
-    run_date = find_run_date(words)
     try:
+        run_date = find_run_date(words)
         if len(words) > 1 and words[1] == "subscribers":
             return show_subscribers("data/subscribers.csv", run_date)
         if len(words) > 2 and words[1] == "check":
