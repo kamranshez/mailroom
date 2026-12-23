@@ -232,3 +232,8 @@ def test_import_with_wrong_columns_exits_with_2() -> None:
 
 def test_check_with_no_issue_file_exits_with_2() -> None:
     assert commands.run(["mailroom", "check", "issues/no-such-issue.md"]) == 2, "no issue file should exit with 2"
+
+
+def test_import_accepts_tom_when_the_run_date_is_after_he_joined() -> None:
+    words = ["mailroom", "import", "data/tom-signup.csv", "--run-date", "2027-02-01"]
+    assert commands.run(words) == 0, "Tom joined on 2027-01-15, so he should be accepted on 2027-02-01"
