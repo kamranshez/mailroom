@@ -15,6 +15,13 @@ class Subscriber(BaseModel):
     joined_on: date
     consent: str = Field(min_length=1)
 
+    @field_validator("first_name", mode="before")
+    @classmethod
+    def check_first_name(cls, value: str) -> str:
+        if value == "":
+            raise ValueError("first name is missing")
+        return value
+
     # Pydantic would read a plain number as seconds and turn it into a date.
     @field_validator("joined_on", mode="before")
     @classmethod
