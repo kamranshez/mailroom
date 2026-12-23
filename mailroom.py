@@ -1,4 +1,5 @@
 import sys
+from datetime import date, timedelta
 from pathlib import Path
 
 
@@ -24,7 +25,14 @@ def count_by_group(path: str) -> dict[str, int]:
 
 
 def count_since(path: str, since_days: int, run_date: str) -> int:
-    return 0
+    last_day = date.fromisoformat(run_date)
+    first_day = last_day - timedelta(days=since_days)
+    total = 0
+    for row in subscriber_rows(path):
+        joined = date.fromisoformat(row[4])
+        if joined >= first_day and joined <= last_day:
+            total += 1
+    return total
 
 
 def next_send_date(run_date: str) -> str:
