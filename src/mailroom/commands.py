@@ -68,10 +68,12 @@ def run(words: list[str]) -> int:
             return show_import(words[2], run_date)
         if len(words) > 1 and words[1] == "import":
             raise ValueError("Type a file name after import, like: mailroom import data/new-signups.csv")
+        if len(words) > 1 and words[1] == "check":
+            raise ValueError("Type a file name after check, like: mailroom check issues/issue-01.md")
+        raise ValueError("Type one of these after mailroom: subscribers, check or import")
     except ValueError as error:
         print(error)
         return 2
-    return 0
 
 
 def main() -> None:
