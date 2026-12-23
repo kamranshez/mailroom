@@ -1,9 +1,10 @@
 from pydantic import ValidationError
 
+from mailroom import commands
 from mailroom.checks import check_subject, check_issue, count_text
 from mailroom.issue import Issue, read_issue
 from mailroom.signups import check_signups, find_reason
-from mailroom.subscribers import Subscriber, count_subscribers, count_by_group, count_since, next_send_date
+from mailroom.subscribers import Subscriber, count_subscribers, count_by_group, count_since, next_send_date, read_subscribers
 
 
 def test_counts_all_subscribers() -> None:
@@ -198,3 +199,32 @@ def test_empty_first_name_is_rejected() -> None:
 def test_empty_first_name_says_it_is_missing() -> None:
     reason = find_reason_with("first_name", "")
     assert reason == "first_name: Value error, first name is missing", "the reason should say it is missing"
+
+
+def test_new_signups_have_2_good_subscribers_and_6_problems() -> None:
+    report = read_subscribers("data/new-signups.csv", "2026-12-24")
+    assert len(report.good) == 2, "2 subscribers should be good"
+    assert len(report.problems) == 6, "there should be 6 problems"
+
+
+def test_each_problem_has_its_row_and_field() -> None:
+    report = read_subscribers("data/new-signups.csv", "2026-12-24")
+    found = [str(problem.row) + " " + problem.field for problem in report.problems]
+    expected = ["3 email", "4 consent", "5 group", "6 joined_on", "7 email", "8 joined_on"]
+    assert found == expected, "each problem should have its line in the file and its field"
+
+
+def test_import_with_problems_exits_with_1() -> None:
+    assert commands.run(["mailroom", "import", "data/new-signups.csv"]) == 1, "problems should exit with 1"
+
+
+def test_import_with_no_file_exits_with_2() -> None:
+    assert commands.run(["mailroom", "import", "data/no-such-file.csv"]) == 2, "no file should exit with 2"
+
+
+def test_import_with_wrong_columns_exits_with_2() -> None:
+    assert commands.run(["mailroom", "import", "data/wrong-columns.csv"]) == 2, "wrong columns should exit with 2"
+
+
+def test_check_with_no_issue_file_exits_with_2() -> None:
+    assert commands.run(["mailroom", "check", "issues/no-such-issue.md"]) == 2, "no issue file should exit with 2"
