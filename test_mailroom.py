@@ -2,7 +2,7 @@ from pydantic import ValidationError
 
 from mailroom.checks import check_subject, check_issue, count_text
 from mailroom.issue import Issue, read_issue
-from mailroom.signups import check_signups
+from mailroom.signups import check_signups, find_reason
 from mailroom.subscribers import Subscriber, count_subscribers, count_by_group, count_since, next_send_date
 
 
@@ -166,7 +166,7 @@ def test_hana_with_a_date_in_another_format_is_rejected() -> None:
     assert find_accepted("Hana") == [False], "Hana should be rejected"
 
 
-def accepts_with(field: str, value: str) -> bool:
+def find_reason_with(field: str, value: str) -> str:
     row = {
         "first_name": "Maria",
         "last_name": "Lopez",
@@ -178,9 +178,13 @@ def accepts_with(field: str, value: str) -> bool:
     row[field] = value
     try:
         Subscriber.model_validate(row)
-        return True
-    except ValidationError:
-        return False
+        return ""
+    except ValidationError as error:
+        return find_reason(error)
+
+
+def accepts_with(field: str, value: str) -> bool:
+    return find_reason_with(field, value) == ""
 
 
 def test_joined_date_that_is_only_a_number_is_rejected() -> None:
@@ -189,3 +193,8 @@ def test_joined_date_that_is_only_a_number_is_rejected() -> None:
 
 def test_empty_first_name_is_rejected() -> None:
     assert not accepts_with("first_name", ""), "an empty first name should be rejected"
+
+
+def test_empty_first_name_says_it_is_missing() -> None:
+    reason = find_reason_with("first_name", "")
+    assert reason == "first_name: Value error, first name is missing", "the reason should say it is missing"
