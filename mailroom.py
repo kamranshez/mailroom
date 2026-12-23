@@ -42,6 +42,17 @@ def next_send_date(run_date: str) -> str:
     return str(send_day)
 
 
+def check_subject(issue_text: str) -> list[str]:
+    first_line = issue_text.split("\n")[0].strip()
+    if first_line.split(":")[0] != "Subject":
+        return ["Subject is missing"]
+    if first_line == "Subject:":
+        return ["Subject is empty"]
+    if len(first_line) > len("Subject: ") + 50:
+        return ["Subject is too long"]
+    return []
+
+
 if len(sys.argv) > 1 and sys.argv[1] == "subscribers":
     print("Total subscribers:", count_subscribers("data/subscribers.csv"))
     groups = count_by_group("data/subscribers.csv")

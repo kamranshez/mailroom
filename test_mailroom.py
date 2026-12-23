@@ -1,4 +1,4 @@
-from mailroom import count_subscribers, count_by_group, count_since, next_send_date
+from mailroom import count_subscribers, count_by_group, count_since, next_send_date, check_subject
 
 
 def test_counts_all_subscribers():
@@ -23,3 +23,30 @@ def test_next_send_after_november_20_is_december_7():
 
 def test_next_send_after_december_7_is_january_4():
     assert next_send_date("2026-12-07") == "2027-01-04", "next send after 2026-12-07 should be 2027-01-04"
+
+
+def test_short_subject_has_no_problems():
+    assert check_subject("Subject: The Steep Club opens Monday") == [], "a short subject should be fine"
+
+
+def test_subject_of_50_characters_has_no_problems():
+    issue_text = "Subject: Your Steep Club box ships on Monday with new teas."
+    assert check_subject(issue_text) == [], "50 characters should be fine"
+
+
+def test_subject_of_51_characters_is_too_long():
+    issue_text = "Subject: Your Steep Club box ships on Monday with fresh teas"
+    assert check_subject(issue_text) == ["Subject is too long"], "51 characters should be too long"
+
+
+def test_empty_subject_is_empty():
+    assert check_subject("Subject:") == ["Subject is empty"], "no text after Subject: should be empty"
+
+
+def test_subject_of_only_spaces_is_empty():
+    assert check_subject("Subject:     ") == ["Subject is empty"], "only spaces should be empty"
+
+
+def test_no_subject_line_is_missing():
+    issue_text = "Preview: Your monthly tea box\n\nHi {{first_name}},"
+    assert check_subject(issue_text) == ["Subject is missing"], "no Subject line should be missing"
