@@ -1,7 +1,9 @@
+from pydantic import ValidationError
+
 from mailroom.checks import check_subject, check_issue, count_text
 from mailroom.issue import Issue, read_issue
 from mailroom.signups import check_signups
-from mailroom.subscribers import count_subscribers, count_by_group, count_since, next_send_date
+from mailroom.subscribers import Subscriber, count_subscribers, count_by_group, count_since, next_send_date
 
 
 def test_counts_all_subscribers() -> None:
@@ -159,3 +161,23 @@ def test_kofi_with_a_group_that_is_not_ours_is_rejected() -> None:
 
 def test_hana_with_a_date_in_another_format_is_rejected() -> None:
     assert find_accepted("Hana") == [False], "Hana should be rejected"
+
+
+def accepts_joined_on(joined_on: str) -> bool:
+    row = {
+        "first_name": "Maria",
+        "last_name": "Lopez",
+        "email": "maria.lopez@example.com",
+        "group": "tea-curious",
+        "joined_on": joined_on,
+        "consent": "waitlist form",
+    }
+    try:
+        Subscriber.model_validate(row)
+        return True
+    except ValidationError:
+        return False
+
+
+def test_joined_date_that_is_only_a_number_is_rejected() -> None:
+    assert not accepts_joined_on("1762041600"), "a number should not count as a date"
