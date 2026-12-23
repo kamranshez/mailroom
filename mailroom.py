@@ -113,3 +113,11 @@ if len(sys.argv) > 1 and sys.argv[1] == "subscribers":
     groups = count_by_group("data/subscribers.csv")
     for group in groups:
         print(group + ":", groups[group])
+
+if len(sys.argv) > 2 and sys.argv[1] == "check":
+    problems = check_issue(Path(sys.argv[2]).read_text(encoding="utf-8"))
+    for problem in problems:
+        print(problem)
+    if problems != []:
+        sys.exit(1)
+    print("OK")
