@@ -135,8 +135,8 @@ def test_maria_with_every_field_right_is_accepted() -> None:
     assert find_accepted("Maria") == [True], "Maria should be accepted"
 
 
-def test_sara_is_accepted() -> None:
-    assert find_accepted("Sara") == [True], "Sara should be accepted"
+def test_sara_with_an_email_not_at_example_com_is_rejected() -> None:
+    assert find_accepted("Sara") == [False], "Sara should be rejected"
 
 
 def test_tom_with_a_joined_date_after_the_run_date_is_rejected() -> None:
