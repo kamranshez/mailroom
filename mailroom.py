@@ -36,7 +36,10 @@ def count_since(path: str, since_days: int, run_date: str) -> int:
 
 
 def next_send_date(run_date: str) -> str:
-    return ""
+    send_day = date.fromisoformat(run_date) + timedelta(days=1)
+    while send_day.weekday() != 0 or send_day.day > 7:
+        send_day = send_day + timedelta(days=1)
+    return str(send_day)
 
 
 if len(sys.argv) > 1 and sys.argv[1] == "subscribers":
