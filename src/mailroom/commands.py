@@ -59,6 +59,12 @@ def find_run_date(words: list[str]) -> str:
     return run_date
 
 
+def find_import_path(words: list[str]) -> str:
+    if len(words) < 3 or words[2] == "--run-date":
+        raise ValueError("Type a file name after import, like: mailroom import data/new-signups.csv")
+    return words[2]
+
+
 def run(words: list[str]) -> int:
     try:
         run_date = find_run_date(words)
@@ -66,10 +72,8 @@ def run(words: list[str]) -> int:
             return show_subscribers("data/subscribers.csv", run_date)
         if len(words) > 2 and words[1] == "check":
             return show_issue_check(words[2])
-        if len(words) > 2 and words[1] == "import":
-            return show_import(words[2], run_date)
         if len(words) > 1 and words[1] == "import":
-            raise ValueError("Type a file name after import, like: mailroom import data/new-signups.csv")
+            return show_import(find_import_path(words), run_date)
         if len(words) > 1 and words[1] == "check":
             raise ValueError("Type a file name after check, like: mailroom check issues/issue-01.md")
         raise ValueError("Type one of these after mailroom: subscribers, check or import")
