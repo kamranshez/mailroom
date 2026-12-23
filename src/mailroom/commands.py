@@ -90,6 +90,14 @@ def find_send_path(words: list[str]) -> str:
     return words[2]
 
 
+def find_send_one_path(words: list[str]) -> str:
+    return ""
+
+
+def find_recipient(words: list[str]) -> str:
+    return ""
+
+
 def run(words: list[str]) -> int:
     try:
         run_date = find_run_date(words)

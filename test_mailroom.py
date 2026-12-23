@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 from pydantic import ValidationError
@@ -5,6 +6,7 @@ from pydantic import ValidationError
 from mailroom import commands
 from mailroom.checks import check_subject, check_issue, count_text
 from mailroom.issue import Issue, read_issue
+from mailroom.sending import build_email, check_url, read_reply
 from mailroom.signups import check_signups, find_reason
 from mailroom.subscribers import Subscriber, count_subscribers, count_by_group, count_since, next_send_date, read_subscribers
 
@@ -309,3 +311,122 @@ def test_send_dry_run_writes_no_plan_when_the_issue_fails_the_check() -> None:
     before = read_plan()
     assert send_dry_run("data/no-greeting.md") == 1, "an issue that fails the check should exit with 1"
     assert read_plan() == before, "no plan should be written"
+
+
+def find_url_mistake(url: str) -> str:
+    try:
+        check_url(url)
+        return ""
+    except ValueError as error:
+        return str(error)
+
+
+def find_recipient_mistake(to: str) -> str:
+    try:
+        build_email(read_issue("issues/issue-01.md"), to)
+        return ""
+    except ValueError as error:
+        return str(error)
+
+
+def send_one(issue_path: str, to: str, url: str) -> int:
+    os.environ["RESEND_API_URL"] = url
+    return commands.run(["mailroom", "send-one", issue_path, "--to", to])
+
+
+# Nothing listens on port 1, so these tests never need the practice server.
+NO_SERVER = "http://localhost:1"
+
+
+def test_localhost_address_is_allowed() -> None:
+    assert find_url_mistake("http://localhost:4000") == "", "localhost should be allowed"
+
+
+def test_real_resend_address_is_refused() -> None:
+    url = "https://api.resend.com"
+    assert find_url_mistake(url) != "", "the real Resend address should be refused"
+    assert send_one("issues/issue-01.md", "delivered@resend.dev", url) == 2, "it should exit with 2"
+
+
+def test_address_that_only_starts_with_localhost_is_refused() -> None:
+    url = "http://localhost.example.com:4000"
+    assert find_url_mistake(url) != "", "localhost.example.com is not localhost"
+    assert send_one("issues/issue-01.md", "delivered@resend.dev", url) == 2, "it should exit with 2"
+
+
+def test_address_with_localhost_before_an_at_sign_is_refused() -> None:
+    assert find_url_mistake("http://localhost:4000@example.com") != "", "this address goes to example.com"
+
+
+def test_recipient_at_resend_dev_is_allowed() -> None:
+    assert find_recipient_mistake("delivered@resend.dev") == "", "@resend.dev should be allowed"
+
+
+def test_recipient_at_example_com_is_allowed() -> None:
+    assert find_recipient_mistake("ayesha.khan@example.com") == "", "@example.com should be allowed"
+
+
+def test_recipient_at_gmail_is_refused() -> None:
+    to = "someone@gmail.com"
+    assert find_recipient_mistake(to) != "", "@gmail.com should be refused"
+    assert send_one("issues/issue-01.md", to, NO_SERVER) == 2, "it should exit with 2"
+
+
+def test_recipient_at_a_domain_that_only_ends_in_example_com_is_refused() -> None:
+    to = "someone@notexample.com"
+    assert find_recipient_mistake(to) != "", "notexample.com is not example.com"
+    assert send_one("issues/issue-01.md", to, NO_SERVER) == 2, "it should exit with 2"
+
+
+def test_send_one_email_says_hi_friend() -> None:
+    email = build_email(read_issue("issues/issue-01.md"), "delivered@resend.dev")
+    assert count_text(email.text, "Hi Friend") == 1, "the greeting should say Hi Friend"
+    assert count_text(email.text, "{{") == 0, "no {{ }} should be left in the text"
+
+
+def test_send_one_with_no_file_name_asks_for_a_file_name() -> None:
+    words = ["mailroom", "send-one", "--to", "delivered@resend.dev"]
+    try:
+        commands.find_send_one_path(words)
+        mistake = ""
+    except ValueError as error:
+        mistake = str(error)
+    assert count_text(mistake, "Type a file name after send-one") == 1, "it should ask for a file name"
+    assert commands.run(words) == 2, "it should exit with 2"
+
+
+def test_send_one_with_no_recipient_asks_for_an_address() -> None:
+    for words in [["mailroom", "send-one", "issues/issue-01.md"], ["mailroom", "send-one", "issues/issue-01.md", "--to"]]:
+        try:
+            commands.find_recipient(words)
+            mistake = ""
+        except ValueError as error:
+            mistake = str(error)
+        assert count_text(mistake, "Type an address after --to") == 1, "it should ask for an address"
+        assert commands.run(words) == 2, "it should exit with 2"
+
+
+def test_send_one_stops_before_sending_when_the_issue_fails_the_check() -> None:
+    # If it tried to send, this address would be refused with 2.
+    code = send_one("data/no-greeting.md", "delivered@resend.dev", "https://api.resend.com")
+    assert code == 1, "an issue that fails the check should exit with 1"
+
+
+def test_send_one_with_no_server_running_exits_with_1() -> None:
+    assert send_one("issues/issue-01.md", "delivered@resend.dev", NO_SERVER) == 1, "no server should exit with 1"
+
+
+def test_good_reply_gives_the_id() -> None:
+    reply = read_reply(200, '{"id": "abc-123"}', "id")
+    assert reply.value == "abc-123", "the id should come from the reply"
+    assert reply.problem == "", "a good reply should have no problem"
+
+
+def test_error_reply_is_a_problem() -> None:
+    reply = read_reply(401, '{"message": "API key is invalid"}', "id")
+    assert count_text(reply.problem, "401") == 1, "the problem should say the status code"
+
+
+def test_reply_without_an_id_is_a_problem() -> None:
+    assert read_reply(200, "{}", "id").problem != "", "a reply with no id should be a problem"
+    assert read_reply(200, "not json", "id").problem != "", "a reply that is not JSON should be a problem"
