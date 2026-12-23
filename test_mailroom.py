@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from pydantic import ValidationError
 
 from mailroom import commands
@@ -278,3 +280,32 @@ def test_import_with_a_run_date_but_no_file_name_asks_for_a_file_name() -> None:
     expected = "Type a file name after import, like: mailroom import data/new-signups.csv"
     assert mistake == expected, "it should ask for a file name"
     assert find_import_mistake(["mailroom", "import"]) == expected, "import on its own should say the same"
+
+
+def read_plan() -> str:
+    try:
+        return Path("outbox/plan.json").read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return ""
+
+
+def send_dry_run(issue_path: str) -> int:
+    return commands.run(["mailroom", "send", issue_path, "--dry-run", "--run-date", "2026-12-07"])
+
+
+def test_send_dry_run_plans_24_entries() -> None:
+    assert send_dry_run("issues/issue-01.md") == 0, "a good issue should exit with 0"
+    assert count_text(read_plan(), '"to": ') == 24, "there should be one entry per subscriber"
+
+
+def test_send_dry_run_plans_the_first_entry_to_ayesha() -> None:
+    assert send_dry_run("issues/issue-01.md") == 0, "a good issue should exit with 0"
+    first_entry = read_plan().split('"to": ')[1]
+    assert first_entry.split('"')[1] == "ayesha.khan@example.com", "the first entry should go to Ayesha"
+    assert count_text(first_entry, "Hi Ayesha") == 1, "her text should say Hi Ayesha"
+
+
+def test_send_dry_run_writes_no_plan_when_the_issue_fails_the_check() -> None:
+    before = read_plan()
+    assert send_dry_run("data/no-greeting.md") == 1, "an issue that fails the check should exit with 1"
+    assert read_plan() == before, "no plan should be written"
