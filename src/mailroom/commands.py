@@ -3,6 +3,7 @@ from datetime import date
 
 from mailroom.checks import check_issue
 from mailroom.issue import read_issue
+from mailroom.plan import write_plan
 from mailroom.subscribers import Problem, count_by_group, count_subscribers, read_subscribers
 
 
@@ -44,6 +45,22 @@ def show_import(path: str, run_date: str) -> int:
     return 0
 
 
+def show_send(path: str, run_date: str) -> int:
+    issue = read_issue(path)
+    problems = check_issue(issue)
+    if problems != []:
+        for problem in problems:
+            print(problem)
+        return 1
+    report = read_subscribers("data/subscribers.csv", run_date)
+    if report.problems != []:
+        print_problems(report.problems)
+        return 1
+    plan_path = write_plan(issue, report.good, run_date)
+    print("Dry run, nothing was sent.", len(report.good), "entries are in", plan_path)
+    return 0
+
+
 def find_run_date(words: list[str]) -> str:
     run_date = str(date.today())
     previous = ""
@@ -65,6 +82,14 @@ def find_import_path(words: list[str]) -> str:
     return words[2]
 
 
+def find_send_path(words: list[str]) -> str:
+    if len(words) < 3 or words[2] == "--dry-run" or words[2] == "--run-date":
+        raise ValueError("Type a file name after send, like: mailroom send issues/issue-01.md --dry-run")
+    if [word for word in words if word == "--dry-run"] == []:
+        raise ValueError("Mailroom can't send yet. Add --dry-run to write the plan")
+    return words[2]
+
+
 def run(words: list[str]) -> int:
     try:
         run_date = find_run_date(words)
@@ -74,9 +99,11 @@ def run(words: list[str]) -> int:
             return show_issue_check(words[2])
         if len(words) > 1 and words[1] == "import":
             return show_import(find_import_path(words), run_date)
+        if len(words) > 1 and words[1] == "send":
+            return show_send(find_send_path(words), run_date)
         if len(words) > 1 and words[1] == "check":
             raise ValueError("Type a file name after check, like: mailroom check issues/issue-01.md")
-        raise ValueError("Type one of these after mailroom: subscribers, check or import")
+        raise ValueError("Type one of these after mailroom: subscribers, check, import or send")
     except ValueError as error:
         print(error)
         return 2
