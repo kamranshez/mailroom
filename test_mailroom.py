@@ -263,3 +263,18 @@ def test_mailroom_with_no_command_exits_with_2() -> None:
 def test_import_with_no_date_after_run_date_exits_with_2() -> None:
     words = ["mailroom", "import", "data/tom-signup.csv", "--run-date"]
     assert commands.run(words) == 2, "no date after --run-date should exit with 2"
+
+
+def find_import_mistake(words: list[str]) -> str:
+    try:
+        commands.find_import_path(words)
+        return ""
+    except ValueError as error:
+        return str(error)
+
+
+def test_import_with_a_run_date_but_no_file_name_asks_for_a_file_name() -> None:
+    mistake = find_import_mistake(["mailroom", "import", "--run-date", "2026-11-20"])
+    expected = "Type a file name after import, like: mailroom import data/new-signups.csv"
+    assert mistake == expected, "it should ask for a file name"
+    assert find_import_mistake(["mailroom", "import"]) == expected, "import on its own should say the same"
