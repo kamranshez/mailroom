@@ -8,3 +8,5 @@ Each time Mailroom uses something new, I predict what it does before it runs.
 | 2026-12-04 | `print(sys.argv)` run as `uv run mailroom.py subscribers` | The arguments sent during the run | Printed `['mailroom.py', 'subscribers']`: a list of the file name, then the words typed after it. |
 | 2026-12-24 | `date.fromisoformat("2026-03-05") - timedelta(days=10)` | `2026-02-23` | Printed `2026-02-23`. The prediction was right. |
 | 2026-12-24 | `sys.exit(1)` between `print("one")` and `print("two")` | No prediction given | Printed `one` and stopped, so `two` never printed. The exit code was 1. |
+| 2026-12-24 | `[project.scripts]` with `mailroom = "mailroom.commands:main"`, run as `uv run mailroom subscribers` | Not sure | With no `[build-system]` in `pyproject.toml` yet, it stopped: ``error: Failed to spawn: `mailroom` ``, `Caused by: program not found`. The exit code was 2. |
+| 2026-12-24 | `[build-system]` with `hatchling`, then `uv run mailroom subscribers` again | It will work | uv built and installed `mailroom`, then the command printed the same subscriber counts as before the move. The prediction was right. |

@@ -1,6 +1,7 @@
 from pathlib import Path
 
-from mailroom import count_subscribers, count_by_group, count_since, next_send_date, check_subject, check_issue
+from mailroom.checks import check_subject, check_issue
+from mailroom.subscribers import count_subscribers, count_by_group, count_since, next_send_date
 
 
 def test_counts_all_subscribers():
