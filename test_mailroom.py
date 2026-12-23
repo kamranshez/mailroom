@@ -1,5 +1,6 @@
 from mailroom.checks import check_subject, check_issue, count_text
 from mailroom.issue import Issue, read_issue
+from mailroom.signups import check_signups
 from mailroom.subscribers import count_subscribers, count_by_group, count_since, next_send_date
 
 
@@ -121,3 +122,40 @@ def test_personalize_changes_the_first_name_and_leaves_the_unsubscribe_url() -> 
     assert count_text(text, "Hi Ayesha,") == 1, "Ayesha should be where {{first_name}} was"
     assert count_text(text, "{{first_name}}") == 0, "{{first_name}} should be gone"
     assert count_text(text, "{{unsubscribe_url}}") == 1, "{{unsubscribe_url}} should stay as it is"
+
+
+def find_accepted(first_name: str) -> list[bool]:
+    results = check_signups("data/new-signups.csv")
+    return [result.accepted for result in results if result.first_name == first_name]
+
+
+def test_maria_with_every_field_right_is_accepted() -> None:
+    assert find_accepted("Maria") == [True], "Maria should be accepted"
+
+
+def test_sara_is_accepted() -> None:
+    assert find_accepted("Sara") == [True], "Sara should be accepted"
+
+
+def test_tom_with_a_real_date_in_the_future_is_accepted() -> None:
+    assert find_accepted("Tom") == [True], "Tom should be accepted"
+
+
+def test_ines_with_every_field_right_is_accepted() -> None:
+    assert find_accepted("Ines") == [True], "Ines should be accepted"
+
+
+def test_omar_with_no_email_is_rejected() -> None:
+    assert find_accepted("Omar") == [False], "Omar should be rejected"
+
+
+def test_lena_with_no_consent_is_rejected() -> None:
+    assert find_accepted("Lena") == [False], "Lena should be rejected"
+
+
+def test_kofi_with_a_group_that_is_not_ours_is_rejected() -> None:
+    assert find_accepted("Kofi") == [False], "Kofi should be rejected"
+
+
+def test_hana_with_a_date_in_another_format_is_rejected() -> None:
+    assert find_accepted("Hana") == [False], "Hana should be rejected"
