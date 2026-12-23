@@ -92,3 +92,14 @@ def test_http_link_counts_as_a_link():
 def test_no_footer_and_no_greeting_are_two_problems():
     issue_text = SUBJECT + PREVIEW + "Hi there,\n\n" + LINK
     assert check_issue(issue_text) == ["Greeting is missing", "Footer is missing"], "should be two problems"
+
+
+def test_preview_with_no_text_is_empty():
+    rest = "\n\n" + GREETING + LINK + FOOTER
+    assert check_issue(SUBJECT + "Preview:" + rest) == ["Preview is empty"], "no text after Preview: should be empty"
+    assert check_issue(SUBJECT + "Preview:     " + rest) == ["Preview is empty"], "only spaces should be empty"
+
+
+def test_first_name_after_the_first_body_line_is_a_missing_greeting():
+    issue_text = SUBJECT + PREVIEW + "Welcome to the club.\n\n" + GREETING + LINK + FOOTER
+    assert check_issue(issue_text) == ["Greeting is missing"], "{{first_name}} should be in the first body line"
