@@ -237,3 +237,8 @@ def test_check_with_no_issue_file_exits_with_2() -> None:
 def test_import_accepts_tom_when_the_run_date_is_after_he_joined() -> None:
     words = ["mailroom", "import", "data/tom-signup.csv", "--run-date", "2027-02-01"]
     assert commands.run(words) == 0, "Tom joined on 2027-01-15, so he should be accepted on 2027-02-01"
+
+
+def test_import_with_a_run_date_that_is_not_a_date_exits_with_2() -> None:
+    words = ["mailroom", "import", "data/tom-signup.csv", "--run-date", "banana"]
+    assert commands.run(words) == 2, "banana is not a date, so the program should stop with 2"
