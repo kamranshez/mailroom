@@ -246,3 +246,15 @@ def test_import_with_a_run_date_that_is_not_a_date_exits_with_2() -> None:
 
 def test_import_with_no_file_name_exits_with_2() -> None:
     assert commands.run(["mailroom", "import"]) == 2, "no file name should exit with 2"
+
+
+def test_check_with_no_file_name_exits_with_2() -> None:
+    assert commands.run(["mailroom", "check"]) == 2, "no file name should exit with 2"
+
+
+def test_command_with_a_typing_mistake_exits_with_2() -> None:
+    assert commands.run(["mailroom", "improt", "data/tom-signup.csv"]) == 2, "improt is not a command, so exit with 2"
+
+
+def test_mailroom_with_no_command_exits_with_2() -> None:
+    assert commands.run(["mailroom"]) == 2, "no command should exit with 2"
