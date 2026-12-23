@@ -2,7 +2,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 Group = Literal["tea-curious", "gift-buyers", "daily-drinkers"]
 
@@ -14,6 +14,14 @@ class Subscriber(BaseModel):
     group: Group
     joined_on: date
     consent: str = Field(min_length=1)
+
+    # Pydantic would read a plain number as seconds and turn it into a date.
+    @field_validator("joined_on", mode="before")
+    @classmethod
+    def check_dashes(cls, value: str) -> str:
+        if len(value.split("-")) != 3:
+            raise ValueError("must look like 2026-11-02")
+        return value
 
 
 def read_rows(path: str) -> list[dict[str, str]]:
