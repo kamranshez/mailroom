@@ -258,3 +258,8 @@ def test_command_with_a_typing_mistake_exits_with_2() -> None:
 
 def test_mailroom_with_no_command_exits_with_2() -> None:
     assert commands.run(["mailroom"]) == 2, "no command should exit with 2"
+
+
+def test_import_with_no_date_after_run_date_exits_with_2() -> None:
+    words = ["mailroom", "import", "data/tom-signup.csv", "--run-date"]
+    assert commands.run(words) == 2, "no date after --run-date should exit with 2"
