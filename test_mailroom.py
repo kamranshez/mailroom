@@ -166,15 +166,16 @@ def test_hana_with_a_date_in_another_format_is_rejected() -> None:
     assert find_accepted("Hana") == [False], "Hana should be rejected"
 
 
-def accepts_joined_on(joined_on: str) -> bool:
+def accepts_with(field: str, value: str) -> bool:
     row = {
         "first_name": "Maria",
         "last_name": "Lopez",
         "email": "maria.lopez@example.com",
         "group": "tea-curious",
-        "joined_on": joined_on,
+        "joined_on": "2026-11-02",
         "consent": "waitlist form",
     }
+    row[field] = value
     try:
         Subscriber.model_validate(row)
         return True
@@ -183,4 +184,8 @@ def accepts_joined_on(joined_on: str) -> bool:
 
 
 def test_joined_date_that_is_only_a_number_is_rejected() -> None:
-    assert not accepts_joined_on("1762041600"), "a number should not count as a date"
+    assert not accepts_with("joined_on", "1762041600"), "a number should not count as a date"
+
+
+def test_empty_first_name_is_rejected() -> None:
+    assert not accepts_with("first_name", ""), "an empty first name should be rejected"
