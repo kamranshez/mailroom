@@ -1,6 +1,7 @@
 from pathlib import Path
 
-from mailroom.checks import check_subject, check_issue
+from mailroom.checks import check_subject, check_issue, count_text
+from mailroom.issue import read_issue
 from mailroom.subscribers import count_subscribers, count_by_group, count_since, next_send_date
 
 
@@ -110,3 +111,15 @@ def test_preview_with_no_text_is_empty() -> None:
 def test_first_name_after_the_first_body_line_is_a_missing_greeting() -> None:
     issue_text = SUBJECT + PREVIEW + "Welcome to the club.\n\n" + GREETING + LINK + FOOTER
     assert check_issue(issue_text) == ["Greeting is missing"], "{{first_name}} should be in the first body line"
+
+
+def test_issue_01_has_one_link() -> None:
+    issue = read_issue("issues/issue-01.md")
+    assert issue.links == ["https://kettlebird.example/steep-club"], "issue 01 should have this one link"
+
+
+def test_personalize_changes_the_first_name_and_leaves_the_unsubscribe_url() -> None:
+    text = read_issue("issues/issue-01.md").personalize("Ayesha")
+    assert count_text(text, "Hi Ayesha,") == 1, "Ayesha should be where {{first_name}} was"
+    assert count_text(text, "{{first_name}}") == 0, "{{first_name}} should be gone"
+    assert count_text(text, "{{unsubscribe_url}}") == 1, "{{unsubscribe_url}} should stay as it is"
