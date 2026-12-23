@@ -61,18 +61,17 @@ def check_preview(issue_text: str) -> list[str]:
     lines = [line.strip() for line in issue_text.split("\n")]
     if len(lines) < 2 or lines[1].split(":")[0] != "Preview":
         return ["Preview is missing"]
+    if lines[1] == "Preview:":
+        return ["Preview is empty"]
     if len(lines[1]) > len("Preview: ") + 90:
         return ["Preview is too long"]
     return []
 
 
 def check_greeting(issue_text: str) -> list[str]:
-    total = 0
-    for line in issue_text.split("\n"):
-        label = line.split(":")[0]
-        if label != "Subject" and label != "Preview":
-            total += count_text(line, "{{first_name}}")
-    if total == 0:
+    lines = [line.strip() for line in issue_text.split("\n") if line.strip() != ""]
+    body = [line for line in lines if line.split(":")[0] != "Subject" and line.split(":")[0] != "Preview"]
+    if body == [] or count_text(body[0], "{{first_name}}") == 0:
         return ["Greeting is missing"]
     return []
 
