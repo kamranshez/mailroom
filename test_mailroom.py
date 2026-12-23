@@ -139,8 +139,11 @@ def test_sara_is_accepted() -> None:
     assert find_accepted("Sara") == [True], "Sara should be accepted"
 
 
-def test_tom_with_a_real_date_in_the_future_is_accepted() -> None:
-    assert find_accepted("Tom") == [True], "Tom should be accepted"
+def test_tom_with_a_joined_date_after_the_run_date_is_rejected() -> None:
+    results = check_signups("data/new-signups.csv", "2026-12-24")
+    toms = [result for result in results if result.first_name == "Tom"]
+    assert [tom.accepted for tom in toms] == [False], "Tom should be rejected"
+    assert [tom.reason for tom in toms] == ["joined date is in the future"], "the reason should be the future date"
 
 
 def test_ines_with_every_field_right_is_accepted() -> None:
