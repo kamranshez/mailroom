@@ -12,6 +12,7 @@ It reads the subscribers, checks an issue, and sends it to a practice mail serve
 - Behaviors first: I give the expected answers. You write them as pytest tests in `test_mailroom.py`, one test per behavior, each named for the behavior it checks. Run them with `uv run pytest` and show me them failing, then write the code that makes them pass.
 - I decide the test cases and their answers. Never change an expected answer to make a test pass.
 - One module per job. Only the commands module prints.
+- Every function has type hints, and pyright must be clean (`uv run pyright`).
 - Never read today's date inside the logic. Pass the run date in.
 - When something breaks, show me the full error before changing anything.
 
