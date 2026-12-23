@@ -13,6 +13,7 @@ It reads the subscribers, checks an issue, and sends it to a practice mail serve
 - I decide the test cases and their answers. Never change an expected answer to make a test pass.
 - One module per job. Only the commands module prints.
 - Pass `Subscriber` and `Issue` objects around, never raw rows or raw text.
+- Data from outside goes through the model before any code uses it.
 - Every function has type hints, and pyright must be clean (`uv run pyright`).
 - Never read today's date inside the logic. Pass the run date in.
 - When something breaks, show me the full error before changing anything.
