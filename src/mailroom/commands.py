@@ -44,8 +44,18 @@ def show_import(path: str, run_date: str) -> int:
     return 0
 
 
-def run(words: list[str]) -> int:
+def find_run_date(words: list[str]) -> str:
     run_date = str(date.today())
+    previous = ""
+    for word in words:
+        if previous == "--run-date":
+            run_date = word
+        previous = word
+    return run_date
+
+
+def run(words: list[str]) -> int:
+    run_date = find_run_date(words)
     try:
         if len(words) > 1 and words[1] == "subscribers":
             return show_subscribers("data/subscribers.csv", run_date)
