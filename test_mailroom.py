@@ -1,7 +1,5 @@
-from pathlib import Path
-
 from mailroom.checks import check_subject, check_issue, count_text
-from mailroom.issue import read_issue
+from mailroom.issue import Issue, read_issue
 from mailroom.subscribers import count_subscribers, count_by_group, count_since, next_send_date
 
 
@@ -30,36 +28,36 @@ def test_next_send_after_december_7_is_january_4() -> None:
 
 
 def test_short_subject_has_no_problems() -> None:
-    assert check_subject("Subject: The Steep Club opens Monday") == [], "a short subject should be fine"
+    assert check_subject(Issue("Subject: The Steep Club opens Monday")) == [], "a short subject should be fine"
 
 
 def test_subject_of_50_characters_has_no_problems() -> None:
     issue_text = "Subject: Your Steep Club box ships on Monday with new teas."
-    assert check_subject(issue_text) == [], "50 characters should be fine"
+    assert check_subject(Issue(issue_text)) == [], "50 characters should be fine"
 
 
 def test_subject_of_51_characters_is_too_long() -> None:
     issue_text = "Subject: Your Steep Club box ships on Monday with fresh teas"
-    assert check_subject(issue_text) == ["Subject is too long"], "51 characters should be too long"
+    assert check_subject(Issue(issue_text)) == ["Subject is too long"], "51 characters should be too long"
 
 
 def test_subject_with_an_emoji_that_counts_as_2_is_too_long() -> None:
     subject_text = "Your Steep Club box ships on Monday with new teas❤️"
     assert len(subject_text) == 51, "49 plain characters and an emoji that counts as 2 should be 51"
-    assert check_subject("Subject: " + subject_text) == ["Subject is too long"], "the emoji should count as 2"
+    assert check_subject(Issue("Subject: " + subject_text)) == ["Subject is too long"], "the emoji should count as 2"
 
 
 def test_empty_subject_is_empty() -> None:
-    assert check_subject("Subject:") == ["Subject is empty"], "no text after Subject: should be empty"
+    assert check_subject(Issue("Subject:")) == ["Subject is empty"], "no text after Subject: should be empty"
 
 
 def test_subject_of_only_spaces_is_empty() -> None:
-    assert check_subject("Subject:     ") == ["Subject is empty"], "only spaces should be empty"
+    assert check_subject(Issue("Subject:     ")) == ["Subject is empty"], "only spaces should be empty"
 
 
 def test_no_subject_line_is_missing() -> None:
     issue_text = "Preview: Your monthly tea box\n\nHi {{first_name}},"
-    assert check_subject(issue_text) == ["Subject is missing"], "no Subject line should be missing"
+    assert check_subject(Issue(issue_text)) == ["Subject is missing"], "no Subject line should be missing"
 
 
 SUBJECT = "Subject: The Steep Club opens Monday\n"
@@ -70,47 +68,47 @@ FOOTER = "You're getting this because you joined.\nUnsubscribe: {{unsubscribe_ur
 
 
 def test_issue_01_has_no_problems() -> None:
-    issue_text = Path("issues/issue-01.md").read_text(encoding="utf-8")
-    assert check_issue(issue_text) == [], "issue 01 should be fine"
+    issue = read_issue("issues/issue-01.md")
+    assert check_issue(issue) == [], "issue 01 should be fine"
 
 
 def test_preview_of_91_characters_is_too_long() -> None:
     preview_text = "Your monthly tea box, chosen by our blenders. Founding members get the first box for free.."
     assert len(preview_text) == 91, "this preview should have 91 characters"
     issue_text = SUBJECT + "Preview: " + preview_text + "\n\n" + GREETING + LINK + FOOTER
-    assert check_issue(issue_text) == ["Preview is too long"], "91 characters should be too long"
+    assert check_issue(Issue(issue_text)) == ["Preview is too long"], "91 characters should be too long"
 
 
 def test_no_first_name_in_the_body_is_a_missing_greeting() -> None:
     issue_text = SUBJECT + PREVIEW + "Hi there,\n\n" + LINK + FOOTER
-    assert check_issue(issue_text) == ["Greeting is missing"], "no {{first_name}} should be one problem"
+    assert check_issue(Issue(issue_text)) == ["Greeting is missing"], "no {{first_name}} should be one problem"
 
 
 def test_two_links_are_one_problem() -> None:
     issue_text = SUBJECT + PREVIEW + GREETING + LINK + LINK + FOOTER
-    assert check_issue(issue_text) == ["Issue must have exactly one link"], "two links should be one problem"
+    assert check_issue(Issue(issue_text)) == ["Issue must have exactly one link"], "two links should be one problem"
 
 
 def test_http_link_counts_as_a_link() -> None:
     http_link = "[Read more](http://example.com/more)\n\n"
     issue_text = SUBJECT + PREVIEW + GREETING + LINK + http_link + FOOTER
-    assert check_issue(issue_text) == ["Issue must have exactly one link"], "an http:// link should count too"
+    assert check_issue(Issue(issue_text)) == ["Issue must have exactly one link"], "an http:// link should count too"
 
 
 def test_no_footer_and_no_greeting_are_two_problems() -> None:
     issue_text = SUBJECT + PREVIEW + "Hi there,\n\n" + LINK
-    assert check_issue(issue_text) == ["Greeting is missing", "Footer is missing"], "should be two problems"
+    assert check_issue(Issue(issue_text)) == ["Greeting is missing", "Footer is missing"], "should be two problems"
 
 
 def test_preview_with_no_text_is_empty() -> None:
     rest = "\n\n" + GREETING + LINK + FOOTER
-    assert check_issue(SUBJECT + "Preview:" + rest) == ["Preview is empty"], "no text after Preview: should be empty"
-    assert check_issue(SUBJECT + "Preview:     " + rest) == ["Preview is empty"], "only spaces should be empty"
+    assert check_issue(Issue(SUBJECT + "Preview:" + rest)) == ["Preview is empty"], "no text after Preview: should be empty"
+    assert check_issue(Issue(SUBJECT + "Preview:     " + rest)) == ["Preview is empty"], "only spaces should be empty"
 
 
 def test_first_name_after_the_first_body_line_is_a_missing_greeting() -> None:
     issue_text = SUBJECT + PREVIEW + "Welcome to the club.\n\n" + GREETING + LINK + FOOTER
-    assert check_issue(issue_text) == ["Greeting is missing"], "{{first_name}} should be in the first body line"
+    assert check_issue(Issue(issue_text)) == ["Greeting is missing"], "{{first_name}} should be in the first body line"
 
 
 def test_issue_01_has_one_link() -> None:
