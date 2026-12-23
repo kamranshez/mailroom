@@ -3,28 +3,61 @@ from datetime import date
 
 from mailroom.checks import check_issue
 from mailroom.issue import read_issue
-from mailroom.signups import check_signups
-from mailroom.subscribers import count_by_group, count_subscribers
+from mailroom.subscribers import Problem, count_by_group, count_subscribers, read_subscribers
+
+
+def print_problems(problems: list[Problem]) -> None:
+    for problem in problems:
+        print("row " + str(problem.row) + ", " + problem.field + ": " + problem.message)
+
+
+def show_subscribers(path: str, run_date: str) -> int:
+    report = read_subscribers(path, run_date)
+    if report.problems != []:
+        print_problems(report.problems)
+        return 1
+    print("Total subscribers:", count_subscribers(report.good))
+    groups = count_by_group(report.good)
+    for group in groups:
+        print(group + ":", groups[group])
+    return 0
+
+
+def show_issue_check(path: str) -> int:
+    problems = check_issue(read_issue(path))
+    if problems != []:
+        for problem in problems:
+            print(problem)
+        return 1
+    print("OK")
+    return 0
+
+
+def show_import(path: str, run_date: str) -> int:
+    report = read_subscribers(path, run_date)
+    for subscriber in report.good:
+        print(subscriber.first_name + ": accepted, every field is valid")
+    print_problems(report.problems)
+    print(len(report.good), "good,", len(report.problems), "problems")
+    if report.problems != []:
+        return 1
+    return 0
+
+
+def run(words: list[str]) -> int:
+    run_date = str(date.today())
+    try:
+        if len(words) > 1 and words[1] == "subscribers":
+            return show_subscribers("data/subscribers.csv", run_date)
+        if len(words) > 2 and words[1] == "check":
+            return show_issue_check(words[2])
+        if len(words) > 2 and words[1] == "import":
+            return show_import(words[2], run_date)
+    except ValueError as error:
+        print(error)
+        return 2
+    return 0
 
 
 def main() -> None:
-    if len(sys.argv) > 1 and sys.argv[1] == "subscribers":
-        print("Total subscribers:", count_subscribers("data/subscribers.csv"))
-        groups = count_by_group("data/subscribers.csv")
-        for group in groups:
-            print(group + ":", groups[group])
-
-    if len(sys.argv) > 2 and sys.argv[1] == "check":
-        problems = check_issue(read_issue(sys.argv[2]))
-        for problem in problems:
-            print(problem)
-        if problems != []:
-            sys.exit(1)
-        print("OK")
-
-    if len(sys.argv) > 2 and sys.argv[1] == "import":
-        for result in check_signups(sys.argv[2], str(date.today())):
-            if result.accepted:
-                print(result.first_name + ": accepted, " + result.reason)
-            else:
-                print(result.first_name + ": rejected, " + result.reason)
+    sys.exit(run(sys.argv))

@@ -1,10 +1,12 @@
+from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, ValidationError, field_validator
 
 Group = Literal["tea-curious", "gift-buyers", "daily-drinkers"]
+COLUMNS = ["first_name", "last_name", "email", "group", "joined_on", "consent"]
 
 
 class Subscriber(BaseModel):
@@ -39,43 +41,84 @@ class Subscriber(BaseModel):
         return value
 
 
-def read_rows(path: str) -> list[dict[str, str]]:
+@dataclass
+class Row:
+    number: int
+    values: dict[str, str]
+
+
+@dataclass
+class Problem:
+    row: int
+    field: str
+    message: str
+
+
+@dataclass
+class SubscriberReport:
+    good: list[Subscriber]
+    problems: list[Problem]
+
+
+def read_rows(path: str) -> list[Row]:
     text = Path(path).read_text(encoding="utf-8")
-    lines = [line.strip() for line in text.split("\n") if line.strip() != ""]
-    names = lines[0].split(",")
-    rows: list[dict[str, str]] = []
+    lines = [line.strip() for line in text.split("\n")]
+    if lines[0].split(",") != COLUMNS:
+        raise ValueError(path + " has the wrong columns. The first line must be: " + ",".join(COLUMNS))
+    rows: list[Row] = []
+    number = 0
     for line in lines:
-        if line != lines[0]:
+        number += 1
+        if number > 1 and line != "":
             cells = line.split(",")
-            row: dict[str, str] = {}
-            for name in names:
+            values: dict[str, str] = {}
+            for name in COLUMNS:
                 # A short row leaves its last fields out, and the model reports them.
-                if len(row) < len(cells):
-                    row[name] = cells[len(row)]
-            rows.append(row)
+                if len(values) < len(cells):
+                    values[name] = cells[len(values)]
+            rows.append(Row(number, values))
     return rows
 
 
-def read_subscribers(path: str) -> list[Subscriber]:
-    return [Subscriber.model_validate(row) for row in read_rows(path)]
+def read_subscribers(path: str, run_date: str) -> SubscriberReport:
+    good: list[Subscriber] = []
+    problems: list[Problem] = []
+    for row in read_rows(path):
+        found: list[Problem] = []
+        try:
+            subscriber = Subscriber.model_validate(row.values)
+        except ValidationError as error:
+            subscriber = None
+            for detail in error.errors():
+                message = detail["msg"].replace("Value error, ", "")
+                found.append(Problem(row.number, str(detail["loc"][0]), message))
+        # A row with another problem can have a future date too. Dates written like 2026-11-02 compare as text.
+        date_problems = [problem for problem in found if problem.field == "joined_on"]
+        if date_problems == [] and row.values["joined_on"] > run_date:
+            found.append(Problem(row.number, "joined_on", "joined date is in the future"))
+        if subscriber is not None and found == []:
+            good.append(subscriber)
+        for problem in found:
+            problems.append(problem)
+    return SubscriberReport(good, problems)
 
 
-def count_subscribers(path: str) -> int:
-    return len(read_subscribers(path))
+def count_subscribers(subscribers: list[Subscriber]) -> int:
+    return len(subscribers)
 
 
-def count_by_group(path: str) -> dict[str, int]:
+def count_by_group(subscribers: list[Subscriber]) -> dict[str, int]:
     counts: dict[str, int] = {}
-    for subscriber in read_subscribers(path):
+    for subscriber in subscribers:
         counts[subscriber.group] = counts.get(subscriber.group, 0) + 1
     return counts
 
 
-def count_since(path: str, since_days: int, run_date: str) -> int:
+def count_since(subscribers: list[Subscriber], since_days: int, run_date: str) -> int:
     last_day = date.fromisoformat(run_date)
     first_day = last_day - timedelta(days=since_days)
     total = 0
-    for subscriber in read_subscribers(path):
+    for subscriber in subscribers:
         if subscriber.joined_on >= first_day and subscriber.joined_on <= last_day:
             total += 1
     return total

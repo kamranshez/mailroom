@@ -7,19 +7,23 @@ from mailroom.signups import check_signups, find_reason
 from mailroom.subscribers import Subscriber, count_subscribers, count_by_group, count_since, next_send_date, read_subscribers
 
 
+def read_good() -> list[Subscriber]:
+    return read_subscribers("data/subscribers.csv", "2026-12-24").good
+
+
 def test_counts_all_subscribers() -> None:
-    assert count_subscribers("data/subscribers.csv") == 24, "total should be 24"
+    assert count_subscribers(read_good()) == 24, "total should be 24"
 
 
 def test_counts_subscribers_in_each_group() -> None:
-    groups = count_by_group("data/subscribers.csv")
+    groups = count_by_group(read_good())
     assert groups["tea-curious"] == 8, "tea-curious should have 8"
     assert groups["gift-buyers"] == 8, "gift-buyers should have 8"
     assert groups["daily-drinkers"] == 8, "daily-drinkers should have 8"
 
 
 def test_counts_subscribers_who_joined_in_the_last_30_days() -> None:
-    recent = count_since("data/subscribers.csv", 30, "2026-11-20")
+    recent = count_since(read_good(), 30, "2026-11-20")
     assert recent == 7, "7 should have joined in the 30 days up to 2026-11-20, counting 2026-10-21"
 
 

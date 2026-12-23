@@ -16,6 +16,8 @@ It reads the subscribers, checks an issue, and sends it to a practice mail serve
 - Data from outside goes through the model before any code uses it.
 - Every function has type hints, and pyright must be clean (`uv run pyright`).
 - Never read today's date inside the logic. Pass the run date in.
+- Report every problem with its row.
+- No traceback for a user's mistake.
 - When something breaks, show me the full error before changing anything.
 
 ## How I learn
