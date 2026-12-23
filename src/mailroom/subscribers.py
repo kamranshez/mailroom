@@ -1,23 +1,40 @@
-from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
+from typing import Literal
+
+from pydantic import BaseModel, EmailStr, Field
+
+Group = Literal["tea-curious", "gift-buyers", "daily-drinkers"]
 
 
-@dataclass
-class Subscriber:
+class Subscriber(BaseModel):
     first_name: str
     last_name: str
-    email: str
-    group: str
-    joined_on: str
-    consent: str
+    email: EmailStr
+    group: Group
+    joined_on: date
+    consent: str = Field(min_length=1)
+
+
+def read_rows(path: str) -> list[dict[str, str]]:
+    text = Path(path).read_text(encoding="utf-8")
+    lines = [line.strip() for line in text.split("\n") if line.strip() != ""]
+    names = lines[0].split(",")
+    rows: list[dict[str, str]] = []
+    for line in lines:
+        if line != lines[0]:
+            cells = line.split(",")
+            row: dict[str, str] = {}
+            for name in names:
+                # A short row leaves its last fields out, and the model reports them.
+                if len(row) < len(cells):
+                    row[name] = cells[len(row)]
+            rows.append(row)
+    return rows
 
 
 def read_subscribers(path: str) -> list[Subscriber]:
-    text = Path(path).read_text(encoding="utf-8")
-    lines = [line.strip() for line in text.split("\n") if line.strip() != ""]
-    rows = [line.split(",") for line in lines if line != lines[0]]
-    return [Subscriber(row[0], row[1], row[2], row[3], row[4], row[5]) for row in rows]
+    return [Subscriber.model_validate(row) for row in read_rows(path)]
 
 
 def count_subscribers(path: str) -> int:
@@ -36,8 +53,7 @@ def count_since(path: str, since_days: int, run_date: str) -> int:
     first_day = last_day - timedelta(days=since_days)
     total = 0
     for subscriber in read_subscribers(path):
-        joined = date.fromisoformat(subscriber.joined_on)
-        if joined >= first_day and joined <= last_day:
+        if subscriber.joined_on >= first_day and subscriber.joined_on <= last_day:
             total += 1
     return total
 

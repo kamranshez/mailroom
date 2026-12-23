@@ -2,6 +2,7 @@ import sys
 
 from mailroom.checks import check_issue
 from mailroom.issue import read_issue
+from mailroom.signups import check_signups
 from mailroom.subscribers import count_by_group, count_subscribers
 
 
@@ -19,3 +20,10 @@ def main() -> None:
         if problems != []:
             sys.exit(1)
         print("OK")
+
+    if len(sys.argv) > 2 and sys.argv[1] == "import":
+        for result in check_signups(sys.argv[2]):
+            if result.accepted:
+                print(result.first_name + ": accepted, " + result.reason)
+            else:
+                print(result.first_name + ": rejected, " + result.reason)
