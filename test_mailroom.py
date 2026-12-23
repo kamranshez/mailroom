@@ -41,6 +41,12 @@ def test_subject_of_51_characters_is_too_long():
     assert check_subject(issue_text) == ["Subject is too long"], "51 characters should be too long"
 
 
+def test_subject_with_an_emoji_that_counts_as_2_is_too_long():
+    subject_text = "Your Steep Club box ships on Monday with new teas❤️"
+    assert len(subject_text) == 51, "49 plain characters and an emoji that counts as 2 should be 51"
+    assert check_subject("Subject: " + subject_text) == ["Subject is too long"], "the emoji should count as 2"
+
+
 def test_empty_subject_is_empty():
     assert check_subject("Subject:") == ["Subject is empty"], "no text after Subject: should be empty"
 
