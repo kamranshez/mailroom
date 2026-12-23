@@ -8,14 +8,14 @@ COMPANY_ADDRESS = "12 Leaf Lane, Portland, OR 97201"
 UNSUBSCRIBE_URL = "https://kettlebird.example/unsubscribe"
 
 
-def fill_text(issue: Issue, subscriber: Subscriber) -> str:
-    text = issue.personalize(subscriber.first_name)
+def fill_text(issue: Issue, first_name: str) -> str:
+    text = issue.personalize(first_name)
     text = text.replace("{{company_address}}", COMPANY_ADDRESS)
     return text.replace("{{unsubscribe_url}}", UNSUBSCRIBE_URL)
 
 
 def build_entry(issue: Issue, subscriber: Subscriber) -> dict[str, str | None]:
-    return {"to": subscriber.email, "subject": issue.subject, "text": fill_text(issue, subscriber)}
+    return {"to": subscriber.email, "subject": issue.subject, "text": fill_text(issue, subscriber.first_name)}
 
 
 def write_plan(issue: Issue, subscribers: list[Subscriber], run_date: str) -> str:

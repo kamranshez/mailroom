@@ -4,6 +4,7 @@ from datetime import date
 from mailroom.checks import check_issue
 from mailroom.issue import read_issue
 from mailroom.plan import write_plan
+from mailroom.sending import build_email, get_status, send_email
 from mailroom.subscribers import Problem, count_by_group, count_subscribers, read_subscribers
 
 
@@ -61,6 +62,27 @@ def show_send(path: str, run_date: str) -> int:
     return 0
 
 
+def show_send_one(path: str, to: str) -> int:
+    issue = read_issue(path)
+    problems = check_issue(issue)
+    if problems != []:
+        for problem in problems:
+            print(problem)
+        return 1
+    sent = send_email(build_email(issue, to))
+    if sent.problem != "":
+        print(sent.problem)
+        return 1
+    print("Status code:", sent.status_code)
+    print("Id:", sent.value)
+    status = get_status(sent.value)
+    if status.problem != "":
+        print(status.problem)
+        return 1
+    print("Status:", status.value)
+    return 0
+
+
 def find_run_date(words: list[str]) -> str:
     run_date = str(date.today())
     previous = ""
@@ -91,11 +113,20 @@ def find_send_path(words: list[str]) -> str:
 
 
 def find_send_one_path(words: list[str]) -> str:
-    return ""
+    if len(words) < 3 or words[2] == "--to":
+        raise ValueError(
+            "Type a file name after send-one, like: mailroom send-one issues/issue-01.md --to delivered@resend.dev"
+        )
+    return words[2]
 
 
 def find_recipient(words: list[str]) -> str:
-    return ""
+    previous = ""
+    for word in words:
+        if previous == "--to":
+            return word
+        previous = word
+    raise ValueError("Type an address after --to, like: --to delivered@resend.dev")
 
 
 def run(words: list[str]) -> int:
@@ -109,9 +140,11 @@ def run(words: list[str]) -> int:
             return show_import(find_import_path(words), run_date)
         if len(words) > 1 and words[1] == "send":
             return show_send(find_send_path(words), run_date)
+        if len(words) > 1 and words[1] == "send-one":
+            return show_send_one(find_send_one_path(words), find_recipient(words))
         if len(words) > 1 and words[1] == "check":
             raise ValueError("Type a file name after check, like: mailroom check issues/issue-01.md")
-        raise ValueError("Type one of these after mailroom: subscribers, check, import or send")
+        raise ValueError("Type one of these after mailroom: subscribers, check, import, send or send-one")
     except ValueError as error:
         print(error)
         return 2
