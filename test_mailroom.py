@@ -242,3 +242,7 @@ def test_import_accepts_tom_when_the_run_date_is_after_he_joined() -> None:
 def test_import_with_a_run_date_that_is_not_a_date_exits_with_2() -> None:
     words = ["mailroom", "import", "data/tom-signup.csv", "--run-date", "banana"]
     assert commands.run(words) == 2, "banana is not a date, so the program should stop with 2"
+
+
+def test_import_with_no_file_name_exits_with_2() -> None:
+    assert commands.run(["mailroom", "import"]) == 2, "no file name should exit with 2"
