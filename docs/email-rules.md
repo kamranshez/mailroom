@@ -9,3 +9,5 @@ An issue file must:
 5. End with a sign-off, then this two-line footer as plain text:
    - a line that starts `You're getting this because`
    - a line that contains `Unsubscribe: {{unsubscribe_url}}`
+
+Characters are counted the way Python's `len()` counts them, so some emoji count as 2 or more.
