@@ -1,4 +1,5 @@
 import sys
+from datetime import date
 
 from mailroom.checks import check_issue
 from mailroom.issue import read_issue
@@ -22,7 +23,7 @@ def main() -> None:
         print("OK")
 
     if len(sys.argv) > 2 and sys.argv[1] == "import":
-        for result in check_signups(sys.argv[2]):
+        for result in check_signups(sys.argv[2], str(date.today())):
             if result.accepted:
                 print(result.first_name + ": accepted, " + result.reason)
             else:

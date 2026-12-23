@@ -127,7 +127,7 @@ def test_personalize_changes_the_first_name_and_leaves_the_unsubscribe_url() -> 
 
 
 def find_accepted(first_name: str) -> list[bool]:
-    results = check_signups("data/new-signups.csv")
+    results = check_signups("data/new-signups.csv", "2026-12-24")
     return [result.accepted for result in results if result.first_name == first_name]
 
 
