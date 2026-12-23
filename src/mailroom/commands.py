@@ -54,6 +54,8 @@ def find_run_date(words: list[str]) -> str:
             except ValueError:
                 raise ValueError("The run date must look like 2026-11-02, not " + word)
         previous = word
+    if previous == "--run-date":
+        raise ValueError("Type a date after --run-date, like: --run-date 2026-11-02")
     return run_date
 
 
