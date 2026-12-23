@@ -61,7 +61,10 @@ class SubscriberReport:
 
 
 def read_rows(path: str) -> list[Row]:
-    text = Path(path).read_text(encoding="utf-8")
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except FileNotFoundError:
+        raise ValueError("There is no file at " + path)
     lines = [line.strip() for line in text.split("\n")]
     if lines[0].split(",") != COLUMNS:
         raise ValueError(path + " has the wrong columns. The first line must be: " + ",".join(COLUMNS))

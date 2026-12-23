@@ -40,4 +40,7 @@ class Issue:
 
 
 def read_issue(path: str) -> Issue:
-    return Issue(Path(path).read_text(encoding="utf-8"))
+    try:
+        return Issue(Path(path).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        raise ValueError("There is no file at " + path)
